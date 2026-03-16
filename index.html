@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Valentine Express</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        @keyframes fall {
+            0% { transform: translateY(-10vh) scale(0.5); opacity: 1; }
+            100% { transform: translateY(110vh) scale(1.5) rotate(45deg); opacity: 0; }
+        }
+        .falling-heart {
+            position: fixed;
+            color: #ff4d6d;
+            font-size: 1.5rem;
+            animation: fall linear infinite;
+            z-index: 50;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="bg-pink-50 font-sans overflow-x-hidden">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const HeartRain = () => {
+            const hearts = Array.from({ length: 30 }).map((_, i) => {
+                const style = {
+                    left: `${Math.random() * 100}vw`,
+                    animationDuration: `${Math.random() * 3 + 2}s`,
+                    animationDelay: `${Math.random() * 5}s`
+                };
+                return <div key={i} className="falling-heart" style={style}>❤️</div>;
+            });
+            return <div>{hearts}</div>;
+        };
+
+        const CreateMessage = () => {
+            // Default message hata diya aur isAnonymous add kiya
+            const [formData, setFormData] = useState({ 
+                senderName: '', 
+                receiverName: '', 
+                customMessage: '',
+                isAnonymous: false 
+            });
+            const [shareLink, setShareLink] = useState('');
+
+            const handleSubmit = async (e) => {
+                e.preventDefault();
+                const response = await fetch('/api/create', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(formData)
+                });
+                const result = await response.json();
+                if (result.success) {
+                    const url = `${window.location.origin}/share/${result.linkId}`;
+                    setShareLink(url);
+                }
+            };
+
+            const copyToClipboard = () => {
+                navigator.clipboard.writeText(shareLink);
+                alert("Link Copy ho gaya! Ab secretly bhej do! 💌");
+            };
+
+            return (
+                <div class="min-h-screen flex items-center justify-center p-4 relative z-10">
+                    <HeartRain />
+                    <div class="bg-white/95 p-8 rounded-3xl shadow-2xl max-w-md w-full border-2 border-pink-300 backdrop-blur-sm">
+                        <h1 class="text-3xl font-extrabold text-pink-600 text-center mb-6">Create a Valentine! 🪄</h1>
+                        
+                        {!shareLink ? (
+                            <form onSubmit={handleSubmit} class="space-y-4">
+                                <div>
+                                    <label class="block text-gray-700 font-bold mb-1">Tumhara Naam</label>
+                                    <input type="text" required class="w-full px-4 py-2 border-2 border-pink-100 rounded-xl focus:outline-none focus:border-pink-500" 
+                                        onChange={e => setFormData({...formData, senderName: e.target.value})} placeholder="Rahul..." />
+                                </div>
+                                <div>
+                                    <label class="block text-gray-700 font-bold mb-1">Kisko bhejna hai?</label>
+                                    <input type="text" required class="w-full px-4 py-2 border-2 border-pink-100 rounded-xl focus:outline-none focus:border-pink-500" 
+                                        onChange={e => setFormData({...formData, receiverName: e.target.value})} placeholder="Priya..." />
+                                </div>
+                                <div>
+                                    <label class="block text-gray-700 font-bold mb-1">Pyara sa Message</label>
+                                    <textarea required class="w-full px-4 py-2 border-2 border-pink-100 rounded-xl focus:outline-none focus:border-pink-500" rows="4"
+                                        onChange={e => setFormData({...formData, customMessage: e.target.value})} placeholder="Apni dil ki baat likho..."></textarea>
+                                </div>
+                                
+                                {/* Sender Privacy Checkbox */}
+                                <div class="flex items-center space-x-2 bg-pink-50 p-3 rounded-lg border border-pink-100">
+                                    <input type="checkbox" id="anonymous" class="w-5 h-5 text-pink-600 rounded focus:ring-pink-500"
+                                        onChange={e => setFormData({...formData, isAnonymous: e.target.checked})} />
+                                    <label htmlFor="anonymous" class="text-gray-700 font-semibold cursor-pointer select-none">
+                                        Mera naam hide rakho (Secret Admirer 🤫)
+                                    </label>
+                                </div>
+
+                                <button type="submit" class="w-full bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white font-bold py-3 rounded-xl transition-all transform hover:scale-105 shadow-lg">
+                                    Magic Link Banao ✨
+                                </button>
+                            </form>
+                        ) : (
+                            <div class="text-center space-y-6">
+                                <div class="text-5xl animate-bounce">🎉</div>
+                                <p class="text-xl font-bold text-gray-700">Link Taiyaar Hai!</p>
+                                <div class="bg-pink-50 p-4 rounded-xl text-pink-700 break-all font-mono border border-pink-200">{shareLink}</div>
+                                <button onClick={copyToClipboard} class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-6 rounded-xl transition duration-300 shadow-md">
+                                    Copy Link 📋
+                                </button>
+                                <button onClick={() => setShareLink('')} class="block w-full text-pink-500 hover:text-pink-700 font-bold mt-4 underline">Naya Link Banao</button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const ViewMessage = ({ linkId }) => {
+            const [messageData, setMessageData] = useState(null);
+            const [error, setError] = useState('');
+
+            useEffect(() => {
+                fetch(`/api/message/${linkId}`)
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.success) setMessageData(data.data);
+                        else setError('Oops! Yeh link ab invalid ho chuka hai ya expire ho gaya. 💔');
+                    });
+            }, [linkId]);
+
+            if (error) return <div class="min-h-screen flex items-center justify-center text-red-500 text-2xl font-bold">{error}</div>;
+            if (!messageData) return <div class="min-h-screen flex items-center justify-center text-pink-500 text-2xl font-bold animate-pulse">Dil ki dhadkan sunn rahe hain... 💖</div>;
+
+            return (
+                <div class="min-h-screen flex flex-col items-center justify-center p-4 relative">
+                    <HeartRain />
+                    <div class="bg-white/90 p-10 rounded-3xl shadow-2xl max-w-lg w-full text-center border-4 border-pink-400 transform transition duration-500 hover:scale-105 z-10 backdrop-blur-md">
+                        <div class="text-7xl mb-6 animate-pulse">💝</div>
+                        <h1 class="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-pink-500 to-rose-600 mb-4">
+                            Hey {messageData.receiverName}!
+                        </h1>
+                        <p class="text-2xl text-gray-700 mt-4 font-medium leading-relaxed">"{messageData.customMessage}"</p>
+                        <div class="mt-10 border-t-2 border-pink-100 pt-6">
+                            <p class="text-lg text-gray-500 mb-1">With lots of love from</p>
+                            {/* Privacy Logic: Agar anonymous hai toh naam chupao */}
+                            <p class="text-3xl font-black text-rose-500">
+                                {messageData.isAnonymous ? "Someone Special 🤫" : messageData.senderName}
+                            </p>
+                        </div>
+                    </div>
+                    <button onClick={() => window.location.href='/'} class="mt-8 text-pink-600 hover:text-pink-800 font-bold text-lg bg-white/50 px-6 py-2 rounded-full shadow-sm z-10">Main bhi kisi ke liye create karunga! 🪄</button>
+                </div>
+            );
+        };
+
+        const App = () => {
+            const currentPath = window.location.pathname;
+            if (currentPath.startsWith('/share/')) {
+                const linkId = currentPath.split('/share/')[1];
+                return <ViewMessage linkId={linkId} />;
+            }
+            return <CreateMessage />;
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
